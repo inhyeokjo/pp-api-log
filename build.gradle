@@ -1,0 +1,82 @@
+plugins {
+    id 'java-library'
+    id 'com.vanniktech.maven.publish' version '0.34.0'
+}
+
+group = 'io.github.inhyeokjo'
+version = '0.1.0'
+
+def springBootVersion = '3.1.2'
+def lombokVersion = '1.18.34'
+
+tasks.withType(JavaCompile).configureEach {
+    options.release = 17
+    options.encoding = 'UTF-8'
+}
+
+tasks.withType(Javadoc).configureEach {
+    options.encoding = 'UTF-8'
+    options.charSet = 'UTF-8'
+    options.addStringOption('Xdoclint:none', '-quiet')
+}
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    // Spring Boot 버전 관리 (사용하는 프로젝트의 Spring Boot 버전이 더 높으면 그 버전이 적용됨)
+    api platform("org.springframework.boot:spring-boot-dependencies:${springBootVersion}")
+    annotationProcessor platform("org.springframework.boot:spring-boot-dependencies:${springBootVersion}")
+
+    api 'org.springframework.boot:spring-boot-starter-web'
+    api 'org.springframework.boot:spring-boot-starter-data-jpa'
+    implementation 'org.springframework.boot:spring-boot-starter-aop'
+    implementation 'org.apache.commons:commons-lang3'
+
+    annotationProcessor 'org.springframework.boot:spring-boot-configuration-processor'
+
+    compileOnly "org.projectlombok:lombok:${lombokVersion}"
+    annotationProcessor "org.projectlombok:lombok:${lombokVersion}"
+}
+
+// Maven Central(Central Portal) 배포 설정
+// 배포: ./gradlew publishToMavenCentral (자동 릴리스는 publishAndReleaseToMavenCentral)
+// 필요한 인증 정보는 ~/.gradle/gradle.properties 또는 환경 변수로 전달 (README 참고)
+mavenPublishing {
+    publishToMavenCentral()
+
+    // 서명 키가 설정된 경우에만 서명 (로컬 publishToMavenLocal은 키 없이도 동작하도록)
+    // Maven Central은 서명이 필수이므로 배포 시에는 반드시 키를 설정해야 함
+    if (project.hasProperty('signingInMemoryKey') || project.hasProperty('signing.keyId')) {
+        signAllPublications()
+    }
+
+    coordinates(project.group.toString(), 'pp-api-log', project.version.toString())
+
+    pom {
+        name = 'pp-api-log'
+        description = 'Annotation-driven API access logging for Spring Boot 3 that stores request/response logs in your database.'
+        inceptionYear = '2026'
+        url = 'https://github.com/inhyeokjo/pp-api-log'
+        licenses {
+            license {
+                name = 'The Apache License, Version 2.0'
+                url = 'https://www.apache.org/licenses/LICENSE-2.0.txt'
+                distribution = 'repo'
+            }
+        }
+        developers {
+            developer {
+                id = 'inhyeokjo'
+                name = 'inhyeokjo'
+                url = 'https://github.com/inhyeokjo'
+            }
+        }
+        scm {
+            url = 'https://github.com/inhyeokjo/pp-api-log'
+            connection = 'scm:git:git://github.com/inhyeokjo/pp-api-log.git'
+            developerConnection = 'scm:git:ssh://git@github.com/inhyeokjo/pp-api-log.git'
+        }
+    }
+}
