@@ -51,29 +51,46 @@ public String health() { ... }
 - 기본 스키마 스크립트는 MariaDB 문법입니다. 다른 DB는 `schema-location`으로 스크립트를 바꿔 주세요.
 - 사용하는 프로젝트에서 `@EnableJpaRepositories`/`@EntityScan`을 직접 선언하면 자동 스캔이 꺼지므로, `io.github.inhyeokjo.ppapilog.domain` 패키지를 직접 추가해야 합니다.
 
-## 개발 / 배포
-
-로컬 빌드 및 로컬 Maven 저장소 배포:
+## 개발
 
 ```bash
-./gradlew publishToMavenLocal
+./gradlew build              # 빌드 + 전체 테스트 (통합 테스트는 Docker 필요, 없으면 건너뜀)
+./gradlew publishToMavenLocal  # 로컬 Maven 저장소(~/.m2)에 배포
 ```
 
-Maven Central 배포에는 [Central Portal](https://central.sonatype.com) 계정(GitHub 계정으로 로그인하면 `io.github.inhyeokjo` 네임스페이스가 자동 인증됨)과 GPG 서명 키가 필요합니다.
-아래 값을 `~/.gradle/gradle.properties`(저장소에 커밋하지 말 것) 또는 `ORG_GRADLE_PROJECT_` 접두사 환경 변수로 설정합니다.
+PR과 `main` push마다 GitHub Actions(`ci.yml`)가 JDK 17/21에서 전체 테스트를 실행합니다.
 
-```properties
-mavenCentralUsername=<Central Portal 사용자 토큰 username>
-mavenCentralPassword=<Central Portal 사용자 토큰 password>
-signingInMemoryKey=<ASCII armored GPG 개인키>
-signingInMemoryKeyPassword=<GPG 키 비밀번호>
-```
+## 릴리스
+
+`v`로 시작하는 태그를 push하면 GitHub Actions(`release.yml`)가 테스트 후 Maven Central에 배포하고 공개까지 합니다.
+
+1. `build.gradle`의 `version`을 올려 `main`에 merge합니다.
+2. 같은 버전으로 태그를 만듭니다. GitHub에서 Release를 만들거나 아래처럼 push합니다.
+   ```bash
+   git tag v0.1.2 && git push origin v0.1.2
+   ```
+3. 태그와 `build.gradle`의 버전이 다르면 배포 전에 실패합니다.
+
+Maven Central에 한 번 공개한 버전은 삭제하거나 덮어쓸 수 없습니다.
+
+### 필요한 Repository secrets
+
+Settings → Secrets and variables → Actions에 등록합니다.
+
+| 이름 | 값 |
+|---|---|
+| `MAVEN_CENTRAL_USERNAME` | [Central Portal](https://central.sonatype.com) 사용자 토큰 username |
+| `MAVEN_CENTRAL_PASSWORD` | Central Portal 사용자 토큰 password |
+| `SIGNING_KEY` | ASCII armored GPG 비밀키 (`gpg --armor --export-secret-keys <KEY_ID>` 출력 전체) |
+| `SIGNING_KEY_PASSWORD` | GPG 키 passphrase |
+
+### 로컬에서 직접 배포하기
+
+위 값을 `~/.gradle/gradle.properties`(저장소에 커밋하지 말 것)에 `mavenCentralUsername`, `mavenCentralPassword`, `signingInMemoryKey`, `signingInMemoryKeyPassword`로 설정한 뒤 실행합니다.
 
 ```bash
 ./gradlew publishAndReleaseToMavenCentral
 ```
-
-`build.gradle`의 `version`을 올린 뒤 배포합니다. Maven Central에 한 번 올라간 버전은 삭제하거나 덮어쓸 수 없습니다.
 
 ## License
 
