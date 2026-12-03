@@ -8,7 +8,7 @@ Gradle
 
 ```groovy
 dependencies {
-    implementation 'io.github.inhyeokjo:pp-api-log:0.1.0'
+    implementation 'io.github.inhyeokjo:pp-api-log:0.1.1'
 }
 ```
 
@@ -18,7 +18,7 @@ Maven
 <dependency>
     <groupId>io.github.inhyeokjo</groupId>
     <artifactId>pp-api-log</artifactId>
-    <version>0.1.0</version>
+    <version>0.1.1</version>
 </dependency>
 ```
 
