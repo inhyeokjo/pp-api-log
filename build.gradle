@@ -4,7 +4,7 @@ plugins {
 }
 
 group = 'io.github.inhyeokjo'
-version = '0.1.0'
+version = '0.1.1'
 
 def springBootVersion = '3.1.2'
 def lombokVersion = '1.18.34'
