@@ -7,7 +7,9 @@ import java.util.Collection;
 import java.util.Enumeration;
 import java.util.List;
 
+import org.springframework.http.InvalidMediaTypeException;
 import org.springframework.http.MediaType;
+import org.springframework.util.StringUtils;
 import org.springframework.web.util.ContentCachingRequestWrapper;
 import org.springframework.web.util.ContentCachingResponseWrapper;
 
@@ -108,12 +110,25 @@ public class HttpServletUtils {
 	}
 
 	private static String getContent(byte[] content, String contentType) {
-		MediaType mediaType = MediaType.valueOf(contentType);
-		boolean visible = VISIBLE_TYPES.stream().anyMatch(visibleType -> visibleType.includes(mediaType));
-		if (visible) {
+		if (isVisible(contentType)) {
 			return new String(content, StandardCharsets.UTF_8);
-		} else {
-			return String.format("[%d bytes content]", content.length);
+		}
+		return String.format("[%d bytes content]", content.length);
+	}
+
+	/**
+	 * Content-Type이 없거나 해석할 수 없으면 내용을 알 수 없으므로 바이너리처럼 크기만 남긴다.
+	 * 로깅 때문에 요청 처리가 실패하지 않도록 예외를 던지지 않는다.
+	 */
+	private static boolean isVisible(String contentType) {
+		if (!StringUtils.hasText(contentType)) {
+			return false;
+		}
+		try {
+			MediaType mediaType = MediaType.parseMediaType(contentType);
+			return VISIBLE_TYPES.stream().anyMatch(visibleType -> visibleType.includes(mediaType));
+		} catch (InvalidMediaTypeException e) {
+			return false;
 		}
 	}
 
