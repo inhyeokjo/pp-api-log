@@ -51,13 +51,31 @@ public class ApiAccessLogFilter extends OncePerRequestFilter {
 
 		LocalDateTime requestTime = LocalDateTime.now();
 
-		filterChain.doFilter(request, response);
+		try {
+			filterChain.doFilter(request, response);
+			// 응답 바디 캐시는 unwrap 시 비워지므로 저장을 먼저 한다
+			saveApiAccessLog(request, response, requestTime, apiAccessLogStrategy);
+		} finally {
+			// 요청 처리나 로그 저장이 실패해도 응답 바디는 클라이언트에게 전달하고, 스레드 로컬은 반드시 비운다
+			try {
+				unwrap(response);
+			} finally {
+				LogContext.clear();
+			}
+		}
+	}
 
-		ApiAccessLogService apiAccessLogService = apiAccessLogServiceFactory.of(apiAccessLogStrategy.getFinalLogLevel(response));
-		apiAccessLogService.saveApiAccessLog(request, response, requestTime, apiAccessLogStrategy.isRest);
-
-		unwrap(response);
-		LogContext.clear();
+	/**
+	 * 로그 저장 실패(DB 장애 등)가 사용자 요청의 실패로 이어지지 않도록 예외를 삼키고 경고만 남긴다.
+	 */
+	private void saveApiAccessLog(HttpServletRequest request, HttpServletResponse response, LocalDateTime requestTime,
+		ApiAccessLogStrategy apiAccessLogStrategy) {
+		try {
+			ApiAccessLogService apiAccessLogService = apiAccessLogServiceFactory.of(apiAccessLogStrategy.getFinalLogLevel(response));
+			apiAccessLogService.saveApiAccessLog(request, response, requestTime, apiAccessLogStrategy.isRest);
+		} catch (RuntimeException e) {
+			log.error("Failed to save API access log. request method : {}, request uri : {}", request.getMethod(), request.getRequestURI(), e);
+		}
 	}
 
 	private Object findHandlerMethod(HttpServletRequest request) {
